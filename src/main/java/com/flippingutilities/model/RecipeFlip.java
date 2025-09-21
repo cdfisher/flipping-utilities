@@ -127,7 +127,7 @@ public class RecipeFlip {
 
     public int getRecipeCountMade(Recipe recipe) {
         RecipeItem randomItemInRecipe = recipe.getOutputs().get(0);
-        int quantityOfRandomItemInRecipe = randomItemInRecipe.getQuantity();
+        int quantityOfRandomItemInRecipe = (int) Math.floor(randomItemInRecipe.getQuantity());
         int randomItemIdInRecipe = randomItemInRecipe.getId();
         int amountConsumed = getPartialOffers(randomItemIdInRecipe).stream().mapToInt(po -> po.amountConsumed).sum();
         return amountConsumed/quantityOfRandomItemInRecipe;

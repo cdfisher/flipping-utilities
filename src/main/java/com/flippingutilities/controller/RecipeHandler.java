@@ -13,11 +13,13 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
+import java.util.stream.Stream;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import com.flippingutilities.model.AccountData;
@@ -253,15 +255,14 @@ public class RecipeHandler {
         //water, earth, fire, air
         Set<Integer> elementalRunes = new HashSet<>(Arrays.asList(ItemID.WATERRUNE, ItemID.EARTHRUNE, ItemID.FIRERUNE,
             ItemID.AIRRUNE));
-
         for (Recipe recipe : recipes) {
             List<RecipeItem> inputs = recipe.getInputs();
             recipe.setInputs(
                     inputs
                             .stream()
+                            .filter(Objects::nonNull) // Certain recipes in the parsed-osrs repo have null inputs so filter those out
                             .filter(input -> !elementalRunes.contains(input.getId()))
                             .collect(Collectors.toList()));
-
         }
     }
 
@@ -362,7 +363,7 @@ public class RecipeHandler {
                     po -> useRemainingOffer ? po.getOffer().getCurrentQuantityInTrade() - po.amountConsumed
                             : po.amountConsumed)
                     .sum();
-            long quantityNeededForRecipe = itemIdToQuantity.get(itemId);
+            double quantityNeededForRecipe = itemIdToQuantity.get(itemId);
             int maxRecipesThatCanBeMade = (int) (totalQuantity / quantityNeededForRecipe);
             return new AbstractMap.SimpleEntry<>(itemId, maxRecipesThatCanBeMade);
         }).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
@@ -445,10 +446,24 @@ public class RecipeHandler {
     }
 
     private Optional<List<Recipe>> loadRecipes() {
-        return makeRequestAsync(
-                "https://raw.githubusercontent.com/Flipping-Utilities/osrs-datasets/master/recipes.json",
-                new TypeToken<List<Recipe>>() {
-                }).join();
+        Optional<List<Recipe>> oldRecipes = makeRequestAsync(
+        "https://raw.githubusercontent.com/Flipping-Utilities/osrs-datasets/master/recipes.json",
+            new TypeToken<List<Recipe>>() {
+            }).join();
+
+        Optional<List<Recipe>> newRecipes = makeRequestAsync(
+            "https://raw.githubusercontent.com/Flipping-Utilities/parsed-osrs/main/data/items/all-recipes.json",
+            new TypeToken<List<Recipe>>() {
+            }).join();
+
+        Optional<List<Recipe>> recipes = Optional.of(Stream.of(oldRecipes, newRecipes)
+            .filter(Optional::isPresent)
+            .map(Optional::get)
+            .flatMap(List::stream)
+            .distinct()
+            .collect(Collectors.toList()));
+
+        return recipes;
     }
 
     private <T> CompletableFuture<Optional<T>> makeRequestAsync(String url, TypeToken<T> typeToken) {

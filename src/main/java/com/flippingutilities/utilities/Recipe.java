@@ -32,8 +32,8 @@ public class Recipe {
      */
     public Map<Integer, Integer> getItemIdToQuantity() {
         Map<Integer, Integer> itemIdToQuantity = new HashMap<>();
-        inputs.forEach(r -> itemIdToQuantity.put(r.id, r.quantity));
-        outputs.forEach(r -> itemIdToQuantity.put(r.id, r.quantity));
+        inputs.forEach(r -> itemIdToQuantity.put(r.id, (int) Math.floor(r.quantity)));
+        outputs.forEach(r -> itemIdToQuantity.put(r.id, (int) Math.floor(r.quantity)));
         return itemIdToQuantity;
     }
 

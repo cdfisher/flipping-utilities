@@ -7,5 +7,5 @@ import lombok.Data;
 @AllArgsConstructor
 public class RecipeItem {
     int id;
-    int quantity;
+    float quantity;
 }
